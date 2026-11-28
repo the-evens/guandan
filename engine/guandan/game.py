@@ -52,11 +52,11 @@ class Play:
     combo: Combo | None  # None = pass
     cards: tuple[int, ...] = ()
 
-    def to_json(self) -> dict:
+    def to_json(self, level: int | None = None) -> dict:
         return {
             "seat": self.seat,
             "pass": self.combo is None,
-            "combo": self.combo.to_json() if self.combo else None,
+            "combo": self.combo.to_json(level) if self.combo else None,
             "cards": list(self.cards),
         }
 
@@ -343,9 +343,9 @@ class Game:
             "card_counts": [len(h) for h in self.hands],
             "finished": list(self.finished),
             "turn": self.turn if self.phase == Phase.PLAY else None,
-            "trick": [p.to_json() for p in self.trick],
-            "last_play": self.last_play.to_json() if self.last_play else None,
-            "hand_plays": [p.to_json() for p in self.hand_plays],
+            "trick": [p.to_json(level) for p in self.trick],
+            "last_play": self.last_play.to_json(level) if self.last_play else None,
+            "hand_plays": [p.to_json(level) for p in self.hand_plays],
             "tributes": [t.to_json() for t in self.tributes],
             "anti_tribute": self.anti_tribute,
             "pending_returns": {str(k): v for k, v in self.pending_returns.items()},

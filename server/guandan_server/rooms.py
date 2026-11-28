@@ -204,7 +204,7 @@ class Room:
             game = g.observation(seat)
             if seat is not None and g.phase == Phase.PLAY and g.turn == seat:
                 h = suggest(g.legal_moves(seat))
-                hint = list(h.cards) if h else None
+                hint = h.to_json(g.level) if h else None
         return {
             "type": "state",
             "room": {

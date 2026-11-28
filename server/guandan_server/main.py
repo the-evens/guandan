@@ -102,7 +102,7 @@ def create_app(bot_delay: float | None = None, static_dir: str | None = None) ->
                 {
                     "type": "choose",
                     "cards": msg.get("cards"),
-                    "options": [o.to_json() for o in e.options],
+                    "options": [o.to_json(room.game.level) for o in e.options],
                 }
             )
             return

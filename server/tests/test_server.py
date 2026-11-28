@@ -58,11 +58,11 @@ def test_human_plus_three_bots_play_a_full_hand(client):
                 ws.send_json({"type": "return", "card": g["returnable"][0]})
             elif g["phase"] == "play" and g["turn"] == 0:
                 if msg["hint"] and not g["can_pass"]:
-                    ws.send_json({"type": "play", "cards": msg["hint"]})
+                    ws.send_json({"type": "play", **msg["hint"]})
                 elif g["can_pass"]:
                     ws.send_json({"type": "pass"})
                 else:
-                    ws.send_json({"type": "play", "cards": msg["hint"]})
+                    ws.send_json({"type": "play", **msg["hint"]})
         else:
             pytest.fail("hand never finished")
         assert hands_seen >= {1, 2}

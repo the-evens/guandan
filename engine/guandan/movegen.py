@@ -27,8 +27,8 @@ class Move:
     combo: Combo
     cards: tuple[int, ...]
 
-    def to_json(self) -> dict:
-        return {"combo": self.combo.to_json(), "cards": list(self.cards)}
+    def to_json(self, level: int | None = None) -> dict:
+        return {"combo": self.combo.to_json(level), "cards": list(self.cards)}
 
 
 class _Hand:

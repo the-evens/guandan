@@ -67,8 +67,13 @@ class Combo:
             return (11, self.key)
         return (self.size * 2, self.key)
 
-    def to_json(self) -> dict:
-        return {"type": self.type.value, "key": self.key, "size": self.size, "label": label(self)}
+    def to_json(self, level: int | None = None) -> dict:
+        return {
+            "type": self.type.value,
+            "key": self.key,
+            "size": self.size,
+            "label": label(self, level),
+        }
 
     @staticmethod
     def from_json(d: dict) -> Combo:
@@ -179,7 +184,7 @@ def _full_houses(counts: Counter[int], wilds: int, level: int) -> list[Combo]:
     return out
 
 
-def label(c: Combo) -> str:
+def label(c: Combo, level: int | None = None) -> str:
     if c.type in SEQUENCE_TYPES:
         length = SEQUENCE_SHAPES.get(c.type, (5, 1, 10))[0]
         ranks = seq_ranks(c.key, length)
@@ -193,7 +198,7 @@ def label(c: Combo) -> str:
         return f"{names[c.type]} {span}"
     if c.type == ComboType.JOKER_BOMB:
         return "Joker bomb"
-    r = _rank_from_value(c.key)
+    r = _rank_from_value(c.key, level)
     names = {
         ComboType.SINGLE: "Single",
         ComboType.PAIR: "Pair",
@@ -205,7 +210,7 @@ def label(c: Combo) -> str:
     return f"{names[c.type]} of {r}"
 
 
-def _rank_from_value(v: int) -> str:
+def _rank_from_value(v: int, level: int | None) -> str:
     if v == 15:
-        return "level cards"
+        return rank_name(level) if level else "level cards"
     return rank_name(v)

@@ -93,3 +93,36 @@ def test_spectator_sees_no_hand(client):
                 if msg["game"]:
                     assert msg["game"]["hand"] == [] and msg["you"]["seat"] is None
                     break
+
+
+def test_every_registered_bot_is_offered_and_plays(client):
+    from guandan_bots import BOTS
+
+    kinds = list(BOTS)
+    assert {"random", "hint", "greedy", "steven", "david", "danzero"} <= set(kinds)
+    for i in range(0, len(kinds), 3):
+        group = (kinds[i : i + 3] * 3)[:3]
+        with client.websocket_connect(f"/ws/allbots{i}") as ws:
+            ws.send_json({"type": "hello", "name": "Ann"})
+            ws.receive_json()
+            assert set(recv_state(ws)["room"]["bots"]) == set(kinds)
+            ws.send_json({"type": "sit", "seat": 0})
+            recv_state(ws)
+            for seat, kind in enumerate(group, start=1):
+                ws.send_json({"type": "add_bot", "seat": seat, "bot": kind})
+                reply = recv_state(ws)
+                assert reply["type"] == "state", reply
+            ws.send_json({"type": "start"})
+            for _ in range(20000):
+                msg = recv_state(ws)
+                assert msg["type"] == "state", msg
+                g = msg["game"]
+                if g["phase"] == "hand_over":
+                    break
+                if g["phase"] == "play" and g["turn"] == 0:
+                    if g["can_pass"]:
+                        ws.send_json({"type": "pass"})
+                    else:
+                        ws.send_json({"type": "play", **msg["hint"]})
+            else:
+                pytest.fail(f"no hand finished with {group}")

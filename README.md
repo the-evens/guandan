@@ -7,7 +7,7 @@ An online, play-with-friends version of [Guandan](https://en.wikipedia.org/wiki/
 | Path | What it is |
 |---|---|
 | `engine/guandan/` | Pure-Python rules engine: cards, combo classification (with wilds), legal move generation, game state machine |
-| `bots/guandan_bots/` | `Agent` interface + `RandomBot`, `GreedyBot` (rule-based), and a headless game runner |
+| `bots/guandan_bots/` | `Agent` interface, the rule-based bots (Random, Hint, Greedy, Steven, David) and a headless game runner |
 | `danzero/` | [DanZero](https://arxiv.org/abs/2210.17087) reimplementation: Deep Monte-Carlo self-play agent, trainer and evaluator. See [danzero/README.md](danzero/README.md) |
 | `server/guandan_server/` | FastAPI + WebSocket server. It is the only referee: it deals, validates every move, and sends each player only their own hand |
 | `web/` | React + TypeScript (Vite) client. Display only; no rules logic |
@@ -60,6 +60,19 @@ uv run python scripts/evaluate.py --a hint --b random --seeds 2000
 - If a player goes out and everyone passes, their partner leads.
 - Winning team moves up 3 / 2 / 1 levels if the partner finished 2nd / 3rd / 4th. A team wins the game by winning a hand played at its level A with the partner not last.
 - Tribute: last place gives their highest non-wild card to first place, who returns a card of 10 or lower. If a team finishes 3rd and 4th, both pay. No tribute if the payers hold both big jokers.
+
+## Bots
+
+Every bot below appears in the lobby's bot picker:
+
+| Name | What it does |
+|---|---|
+| `random` | Uniformly random legal move |
+| `hint` | Always plays the server's hint: the weakest legal move, preferring non-bombs |
+| `greedy` | Sheds its lowest combo, never beats its partner, bombs only when an opponent is close to out |
+| `steven` | Keeps bombs whole, leads its longest low combo, passes when the partner is winning, bombs only when stuck |
+| `david` | Fewest-combo planner with control-based singles and late bombs |
+| `danzero` | The [DanZero](danzero/README.md) reinforcement-learning agent, using the bundled checkpoint (needs torch) |
 
 ## Adding a bot
 

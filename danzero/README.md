@@ -32,10 +32,10 @@ The paper lists the components. The ordering and the 12 wild flags follow the au
 
 ## Gaps in the paper, and what we chose
 
-The paper doesn't give layer widths or hyper-parameters, so we took them from the authors' code:
+The paper doesn't give layer widths or hyper-parameters, so we looked at the authors' code:
 
-- **Network:** 5 × 512, tanh, linear head.
-- **Training:** RMSprop(lr 1e-3, eps 1e-5), ε = 0.01, λ = 0.65, batch 32768, replay pool 65536.
+- **Network:** 5 × 512, tanh, linear head. We use it as is.
+- **Training:** the code uses RMSprop(lr 1e-3, eps 1e-5), ε = 0.01, λ = 0.65, batch 32768, replay pool 65536. These are available as `--preset authors`, but they didn't work for us. On Modal (16k samples/s, about 0.65 learner steps/s), the 30-minute checkpoint lost to Greedy 0/100 and to Random 18/20. Our defaults (Adam lr 2e-4, ε = 0.05, λ = 0.2, batch 1024, replay ratio 4) beat Random almost always within minutes and reach about 40–50% against Greedy after 10 minutes on 4 CPUs.
 
 Where the code and the paper disagree, we follow the paper:
 
@@ -46,7 +46,7 @@ Where the code and the paper disagree, we follow the paper:
 Other choices of ours:
 
 - **Small Q_actor.** When |Q_actor| ≤ 0.05, the Eq. (1) ratio is meaningless, so we fall back to plain DMC (`--clip-eps`). `--lam 0` disables the correction completely.
-- **Replay ratio.** We cap it with `--reuse` (default 1.3, close to the code's one step per 250 episodes into a 65536-sample pool).
+- **Replay ratio.** We cap it with `--reuse`, the average number of times each sample is trained on (default 4).
 - **Baselines.** The paper's 8 baselines are competition rule bots. They aren't available here, so we compare against `GreedyBot` (a simple rule bot in `guandan_bots`) and `RandomBot`.
 - **Card order.** Our 54-card index orders suits S,H,C,D, where the code uses H,S,C,D. It's a fixed permutation, so it doesn't matter to the network.
 - **Wild-card ambiguity.** As in the paper, the action is just the card vector. When the same cards form two combos (only possible with wilds), both get the same Q and the first is played.

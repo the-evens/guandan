@@ -13,10 +13,12 @@ so samples whose actor-side value has drifted far from the learner stop
 contributing gradient (the paper's correction for stale samples). When
 |Q_actor| is tiny the ratio is meaningless, so those samples use plain DMC.
 
-Defaults follow the authors' released code (github.com/AltmanD/guandan_mcc):
-RMSprop(lr=1e-3, eps=1e-5), ε=0.01, λ=0.65, batch 32768, replay pool 65536.
-That code computes ``(clip(Q_actor / Q_learner) - r)²``, comparing a ratio
-with the reward, which looks like a bug; we implement Eq. (1) as printed.
+``--preset authors`` uses the hyper-parameters of the authors' released code
+(github.com/AltmanD/guandan_mcc): RMSprop(lr=1e-3, eps=1e-5), ε=0.01, λ=0.65,
+batch 32768, replay pool 65536. They learned much slower for us, so the
+defaults are our own: Adam(lr=2e-4), ε=0.05, λ=0.2, batch 1024. The released
+code computes ``(clip(Q_actor / Q_learner) - r)²``, comparing a ratio with the
+reward, which looks like a bug; we implement Eq. (1) as printed.
 
     uv run python -m danzero.train --actors 3 --hours 1
 """
@@ -40,6 +42,21 @@ from .model import QNetwork, load_checkpoint, save_checkpoint
 from .selfplay import play_episode
 
 DEFAULT_OUT = Path(__file__).parent / "checkpoints" / "danzero.pt"
+
+# Hyper-parameters of the authors' released code (AltmanD/guandan_mcc). In our
+# runs they trained far slower (~0.65 learner steps/s at 16k samples/s) and the
+# 30-minute checkpoint lost to RandomBot, so they are opt-in.
+AUTHORS_PRESET = dict(
+    optimizer="rmsprop",
+    lr=1e-3,
+    epsilon=0.01,
+    lam=0.65,
+    batch_size=32768,
+    buffer=65536,
+    warmup=32768,
+    reuse=1.3,
+    publish_every=1,
+)
 
 
 def corrected_q(q_learner: torch.Tensor, q_actor: torch.Tensor, lam: float, eps: float):
@@ -209,18 +226,18 @@ def main() -> None:
     ap.add_argument("--actors", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--hours", type=float, default=0, help="wall-clock budget (0 = no limit)")
     ap.add_argument("--steps", type=int, default=0, help="learner steps (0 = no limit)")
-    ap.add_argument("--epsilon", type=float, default=0.01)
-    ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--optimizer", choices=["rmsprop", "adam"], default="rmsprop")
-    ap.add_argument("--batch-size", type=int, default=32768)
-    ap.add_argument("--buffer", type=int, default=65536)
-    ap.add_argument("--warmup", type=int, default=32768)
-    ap.add_argument("--reuse", type=float, default=1.3, help="avg. times each sample is trained on")
-    ap.add_argument("--lam", type=float, default=0.65, help="λ in Eq. (1); 0 = plain DMC")
+    ap.add_argument("--epsilon", type=float, default=0.05)
+    ap.add_argument("--lr", type=float, default=2e-4)
+    ap.add_argument("--optimizer", choices=["rmsprop", "adam"], default="adam")
+    ap.add_argument("--batch-size", type=int, default=1024)
+    ap.add_argument("--buffer", type=int, default=400_000)
+    ap.add_argument("--warmup", type=int, default=10_000)
+    ap.add_argument("--reuse", type=float, default=4.0, help="avg. times each sample is trained on")
+    ap.add_argument("--lam", type=float, default=0.2, help="λ in Eq. (1); 0 = plain DMC")
     ap.add_argument("--clip-eps", type=float, default=0.05)
     ap.add_argument("--grad-clip", type=float, default=40.0)
     ap.add_argument("--sync-every", type=int, default=1, help="actor weight sync period I (games)")
-    ap.add_argument("--publish-every", type=int, default=1, help="learner steps between publishes")
+    ap.add_argument("--publish-every", type=int, default=10, help="learner steps between publishes")
     ap.add_argument("--device", default="cpu", help="learner device, e.g. cuda")
     ap.add_argument("--learner-threads", type=int, default=1)
     ap.add_argument("--log-every", type=float, default=60)
@@ -229,7 +246,16 @@ def main() -> None:
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--log", default="")
     ap.add_argument("--resume", action="store_true")
-    train(ap.parse_args())
+    ap.add_argument(
+        "--preset",
+        choices=["default", "authors"],
+        default="default",
+        help="'authors' = hyper-parameters of the released code (overrides the flags above)",
+    )
+    args = ap.parse_args()
+    if args.preset == "authors":
+        vars(args).update(AUTHORS_PRESET)
+    train(args)
 
 
 if __name__ == "__main__":

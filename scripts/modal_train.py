@@ -32,7 +32,13 @@ app = modal.App("danzero", image=image)
 @app.function(
     gpu=["L4", "A10G"], cpu=CPUS, memory=32768, timeout=24 * 3600, volumes={"/ckpt": volume}
 )
-def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, resume: bool = True):
+def train(
+    hours: float = 6.0,
+    actors: int = CPUS - 3,
+    eval_every: float = 30,
+    resume: bool = True,
+    extra: str = "",
+):
     import os
     import shutil
     import subprocess
@@ -46,6 +52,7 @@ def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, re
         "--save-every", "300", "--log-every", "60",
         "--out", "/ckpt/danzero.pt", "--log", "/ckpt/train.log",
     ]  # fmt: skip
+    cmd += extra.split()
     if resume:
         cmd.append("--resume")
     proc = subprocess.Popen(cmd, env=env)
@@ -74,9 +81,18 @@ def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, re
 
 
 @app.local_entrypoint()
-def main(hours: float = 6.0, resume: bool = True, eval_every: float = 30, wait: bool = False):
-    """Spawn the job and return (use with ``--detach``); ``--wait`` blocks until it ends."""
-    call = train.spawn(hours=hours, resume=resume, eval_every=eval_every)
+def main(
+    hours: float = 6.0,
+    resume: bool = True,
+    eval_every: float = 30,
+    wait: bool = False,
+    extra: str = "",
+):
+    """Spawn the job and return (use with ``--detach``); ``--wait`` blocks until it ends.
+
+    ``--extra "--lr 2e-4 ..."`` is passed through to ``danzero.train``.
+    """
+    call = train.spawn(hours=hours, resume=resume, eval_every=eval_every, extra=extra)
     print("spawned", call.object_id)
     if wait:
         print("exit code", call.get())

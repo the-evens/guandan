@@ -17,28 +17,39 @@ this repo's rules engine.
 
 ## State vector
 
+The paper lists the components. The ordering and the 12 wild flags follow the authors' released code ([AltmanD/guandan_mcc](https://github.com/AltmanD/guandan_mcc), `rl-frame/actor_n/game.py`).
+
 | Dims | Meaning |
 |---|---|
 | 0–53 | our hand |
-| 54–107 | cards not yet seen (not in our hand, not played) |
-| 108–161 | combo to beat (zeros when leading) |
-| 162–215 | partner's move in this trick (zeros for pass/none, −1 if partner is out) |
-| 216–299 | cards left for next / partner / previous player, 28-way one-hot each |
-| 300–461 | cards played this hand by next / partner / previous player |
-| 462–501 | our level, their level, current level (13-way one-hot each) + "playing at our level" |
-| 502–512 | wild flags: wilds held (0/1/2 one-hot) + whether the wilds can help form pair, triple, full house, straight, tube, plate, bomb, straight flush |
+| 54–65 | wild flags: holds one / both wilds; a wild can help form a pair, triple, full house, straight, tube, plate, bomb, straight flush; wilds create a bomb; wilds enlarge the best bomb |
+| 66–119 | cards not yet seen (not in our hand, not played) |
+| 120–173 | combo to beat (zeros when leading) |
+| 174–227 | partner's latest move this hand (zeros for pass/none, −1 if partner is out) |
+| 228–389 | cards played this hand by next / partner / previous player |
+| 390–473 | cards left for next / partner / previous player, 28-way one-hot each |
+| 474–512 | our level, their level, current level (13-way one-hot each) |
 
 ## Gaps in the paper, and what we chose
 
-The paper leaves several things out of the text (some sit in figures or a supplement that isn't public):
+The paper doesn't give layer widths or hyper-parameters, so we took them from the authors' code:
 
-- **Network widths.** Fig. 4 shows "several layers of MLP". We use 5 × 512 with tanh and a linear head (DouZero-sized).
-- **Hyper-parameters** (ε, learning rate, batch size, λ) are in an appendix that isn't in the arXiv version. Defaults: ε = 0.05, Adam lr 2e-4, batch 1024, λ = 0.2.
-- **Sub-layout of dims 462–512.** The paper gives the ranges (40 and 11 dims) but not how they split. The split above is our reading.
-- **Eq. (1) when Q_actor ≈ 0.** The ratio blows up, so for |Q_actor| ≤ 0.05 we fall back to plain DMC (`--clip-eps`). `--lam 0` disables the correction completely.
-- **Replay.** The paper's learner samples from a buffer. Ours is a FIFO ring with a replay-ratio cap (`--reuse`), so the learner can't overfit stale data while actors are slow.
-- **Baselines.** The paper's 8 baselines are rule bots from a Chinese GuanDan AI competition. They aren't available here, so we compare against `GreedyBot` (a simple rule bot in `guandan_bots`) and `RandomBot`.
-- **Wild-card ambiguity.** Like the paper, the action is just the card vector. When the same cards form two combos (only possible with wilds), both get the same Q and the first is played.
+- **Network:** 5 × 512, tanh, linear head.
+- **Training:** RMSprop(lr 1e-3, eps 1e-5), ε = 0.01, λ = 0.65, batch 32768, replay pool 65536.
+
+Where the code and the paper disagree, we follow the paper:
+
+- **Loss.** The code computes `(clip(Q_actor / Q_learner, 1±λ) − r)²`, comparing a ratio in [0.35, 1.65] with a reward of ±3. That looks like a bug, so we implement Eq. (1) as printed.
+- **"Last move" dims.** The code stores the most recent action of anyone, which is all zeros right after a pass. We store the combo to beat, as the paper says.
+- **Level A reward.** The code shifts rewards by ±1 at level A. We use the paper's rule: reward 0 when the Banker's partner finishes last at level A.
+
+Other choices of ours:
+
+- **Small Q_actor.** When |Q_actor| ≤ 0.05, the Eq. (1) ratio is meaningless, so we fall back to plain DMC (`--clip-eps`). `--lam 0` disables the correction completely.
+- **Replay ratio.** We cap it with `--reuse` (default 1.3, close to the code's one step per 250 episodes into a 65536-sample pool).
+- **Baselines.** The paper's 8 baselines are competition rule bots. They aren't available here, so we compare against `GreedyBot` (a simple rule bot in `guandan_bots`) and `RandomBot`.
+- **Card order.** Our 54-card index orders suits S,H,C,D, where the code uses H,S,C,D. It's a fixed permutation, so it doesn't matter to the network.
+- **Wild-card ambiguity.** As in the paper, the action is just the card vector. When the same cards form two combos (only possible with wilds), both get the same Q and the first is played.
 
 ## Usage
 

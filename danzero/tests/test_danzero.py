@@ -42,7 +42,7 @@ def test_state_layout_and_card_conservation():
     for i in range(3):
         assert s[COUNTS + 28 * i + 27] == 1
     assert s[LEVELS : LEVELS + 13].sum() == 1 and s[LEVELS + 26] == 1  # level 2
-    assert s[WILD : WILD + 3].sum() == 1
+    assert s[WILD] == int(any(c % 54 == 1 for c in g.hands[seat]))  # 2H wild at level 2
 
     move = g.legal_moves(seat)[0]
     g.play_move(seat, move)
@@ -127,3 +127,15 @@ def test_checkpoint_roundtrip_and_bot_registration(tmp_path):
     agents = [DanZeroAgent(m2, seed=i) for i in range(4)]
     game = play_game(agents, seed=0, max_hands=1)
     assert game.hand_number >= 1
+
+
+def test_wild_flags():
+    from danzero.features import wild_flags
+
+    # level 2: hearts 2 (face 1) is wild. Hand: wild + 5S 5C 5D 5S(second deck)
+    five = [(5 - 2) * 4 + s for s in (0, 2, 3)] + [54 + (5 - 2) * 4]
+    f = wild_flags([1, *five], level=2)
+    assert f[0] == 1 and f[1] == 0
+    assert f[2 + 6] == 1  # bomb with a wild
+    assert f[10] == 0 and f[11] == 1  # natural 4-bomb exists, wild makes a 5-bomb
+    assert not wild_flags(five, level=2).any()

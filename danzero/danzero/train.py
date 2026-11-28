@@ -13,6 +13,11 @@ so samples whose actor-side value has drifted far from the learner stop
 contributing gradient (the paper's correction for stale samples). When
 |Q_actor| is tiny the ratio is meaningless, so those samples use plain DMC.
 
+Defaults follow the authors' released code (github.com/AltmanD/guandan_mcc):
+RMSprop(lr=1e-3, eps=1e-5), ε=0.01, λ=0.65, batch 32768, replay pool 65536.
+That code computes ``(clip(Q_actor / Q_learner) - r)²``, comparing a ratio
+with the reward, which looks like a bug; we implement Eq. (1) as printed.
+
     uv run python -m danzero.train --actors 3 --hours 1
 """
 
@@ -108,7 +113,10 @@ def train(args) -> None:
     shared.share_memory()
     device = torch.device(args.device)
     model.to(device).train()
-    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    if args.optimizer == "rmsprop":  # as in the authors' code (guandan_agent.py)
+        opt = torch.optim.RMSprop(model.parameters(), lr=args.lr, eps=1e-5)
+    else:
+        opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     if "optimizer" in ckpt:
         opt.load_state_dict(ckpt["optimizer"])
 
@@ -201,17 +209,18 @@ def main() -> None:
     ap.add_argument("--actors", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--hours", type=float, default=0, help="wall-clock budget (0 = no limit)")
     ap.add_argument("--steps", type=int, default=0, help="learner steps (0 = no limit)")
-    ap.add_argument("--epsilon", type=float, default=0.05)
-    ap.add_argument("--lr", type=float, default=1e-4)
-    ap.add_argument("--batch-size", type=int, default=1024)
-    ap.add_argument("--buffer", type=int, default=200_000)
-    ap.add_argument("--warmup", type=int, default=10_000)
-    ap.add_argument("--reuse", type=float, default=4.0, help="avg. times each sample is trained on")
-    ap.add_argument("--lam", type=float, default=0.2, help="λ in Eq. (1); 0 = plain DMC")
+    ap.add_argument("--epsilon", type=float, default=0.01)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--optimizer", choices=["rmsprop", "adam"], default="rmsprop")
+    ap.add_argument("--batch-size", type=int, default=32768)
+    ap.add_argument("--buffer", type=int, default=65536)
+    ap.add_argument("--warmup", type=int, default=32768)
+    ap.add_argument("--reuse", type=float, default=1.3, help="avg. times each sample is trained on")
+    ap.add_argument("--lam", type=float, default=0.65, help="λ in Eq. (1); 0 = plain DMC")
     ap.add_argument("--clip-eps", type=float, default=0.05)
     ap.add_argument("--grad-clip", type=float, default=40.0)
     ap.add_argument("--sync-every", type=int, default=1, help="actor weight sync period I (games)")
-    ap.add_argument("--publish-every", type=int, default=10, help="learner steps between publishes")
+    ap.add_argument("--publish-every", type=int, default=1, help="learner steps between publishes")
     ap.add_argument("--device", default="cpu", help="learner device, e.g. cuda")
     ap.add_argument("--learner-threads", type=int, default=1)
     ap.add_argument("--log-every", type=float, default=60)

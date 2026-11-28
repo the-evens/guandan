@@ -1,7 +1,8 @@
 """Train DanZero on Modal: one container, GPU learner + many CPU self-play actors.
 
     uv run --with 'modal[api-proxy-support]' modal run --detach scripts/modal_train.py --hours 6
-    uv run --with 'modal[api-proxy-support]' modal volume get danzero-checkpoints danzero.pt danzero/danzero/checkpoints/
+    uv run --with 'modal[api-proxy-support]' modal volume get danzero-checkpoints danzero.pt \
+        danzero/danzero/checkpoints/
 
 Checkpoints and logs go to the ``danzero-checkpoints`` volume. Every
 ``eval_every`` minutes the latest checkpoint is evaluated against GreedyBot and
@@ -15,7 +16,7 @@ import pathlib
 import modal
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CPUS = 32
+CPUS = 64
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -28,7 +29,7 @@ volume = modal.Volume.from_name("danzero-checkpoints", create_if_missing=True)
 app = modal.App("danzero", image=image)
 
 
-@app.function(gpu="L4", cpu=CPUS, memory=32768, timeout=24 * 3600, volumes={"/ckpt": volume})
+@app.function(gpu="L4", cpu=CPUS, memory=65536, timeout=24 * 3600, volumes={"/ckpt": volume})
 def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, resume: bool = True):
     import os
     import shutil
@@ -40,8 +41,7 @@ def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, re
     cmd = [
         sys.executable, "-m", "danzero.train",
         "--actors", str(actors), "--hours", str(hours), "--device", "cuda",
-        "--batch-size", "2048", "--reuse", "3", "--buffer", "1000000", "--lr", "2e-4",
-        "--publish-every", "5", "--save-every", "300", "--log-every", "60",
+        "--save-every", "300", "--log-every", "60",
         "--out", "/ckpt/danzero.pt", "--log", "/ckpt/train.log",
     ]  # fmt: skip
     if resume:

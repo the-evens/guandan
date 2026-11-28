@@ -9,8 +9,7 @@ from dataclasses import dataclass, field
 
 from fastapi import WebSocket
 from guandan import AmbiguousPlay, Combo, Game, IllegalAction, Phase
-from guandan.movegen import Move
-from guandan_bots import BOTS, Agent
+from guandan_bots import BOTS, Agent, weakest_move
 
 try:
     import danzero  # noqa: F401  (registers the "danzero" bot when torch is installed)
@@ -208,7 +207,7 @@ class Room:
         if g:
             game = g.observation(seat)
             if seat is not None and g.phase == Phase.PLAY and g.turn == seat:
-                h = suggest(g.legal_moves(seat))
+                h = weakest_move(g.legal_moves(seat))
                 hint = h.to_json(g.level) if h else None
         return {
             "type": "state",
@@ -225,13 +224,6 @@ class Room:
             "game": game,
             "hint": hint,
         }
-
-
-def suggest(moves: list[Move]) -> Move | None:
-    """A simple hint: the weakest move, preferring non-bombs."""
-    if not moves:
-        return None
-    return min(moves, key=lambda m: (m.combo.is_bomb, m.combo.key, m.combo.size))
 
 
 class RoomManager:

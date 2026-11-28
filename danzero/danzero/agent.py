@@ -51,9 +51,9 @@ class DanZeroAgent(Agent):
 
     def __init__(
         self,
+        seed: int | None = None,
         model: QNetwork | None = None,
         epsilon: float = 0.0,
-        seed: int | None = None,
         checkpoint: str | Path | None = None,
     ):
         if model is None:

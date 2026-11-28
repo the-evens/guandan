@@ -22,7 +22,7 @@ from .model import load_checkpoint
 
 def make_agent(spec: str, seed: int) -> Agent:
     if spec.endswith(".pt") or Path(spec).is_file():
-        return DanZeroAgent(load_checkpoint(spec)[0], seed=seed)
+        return DanZeroAgent(model=load_checkpoint(spec)[0], seed=seed)
     return BOTS[spec](seed=seed)
 
 

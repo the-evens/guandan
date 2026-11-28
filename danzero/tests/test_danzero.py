@@ -92,7 +92,7 @@ def test_hand_reward_signs_and_level_a_rule():
 
 
 def test_self_play_produces_labelled_samples():
-    agents = [DanZeroAgent(QNetwork().eval(), epsilon=0.1, seed=i) for i in range(4)]
+    agents = [DanZeroAgent(model=QNetwork().eval(), epsilon=0.1, seed=i) for i in range(4)]
     hands = list(play_episode(agents, seed=0, max_hands=2))
     assert hands
     for h in hands:
@@ -124,7 +124,7 @@ def test_checkpoint_roundtrip_and_bot_registration(tmp_path):
     x = torch.zeros(2, INPUT_DIM)
     assert torch.allclose(m(x), m2(x))
     assert BOTS["danzero"] is DanZeroAgent
-    agents = [DanZeroAgent(m2, seed=i) for i in range(4)]
+    agents = [DanZeroAgent(model=m2, seed=i) for i in range(4)]
     game = play_game(agents, seed=0, max_hands=1)
     assert game.hand_number >= 1
 

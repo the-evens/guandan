@@ -75,7 +75,9 @@ def actor_loop(rank: int, shared: QNetwork, out_q: mp.Queue, stop, args) -> None
     model.load_state_dict(shared.state_dict())
     model.eval()
     rng_seed = args.seed * 1000 + rank
-    agents = [DanZeroAgent(model, epsilon=args.epsilon, seed=rng_seed * 4 + i) for i in range(4)]
+    agents = [
+        DanZeroAgent(model=model, epsilon=args.epsilon, seed=rng_seed * 4 + i) for i in range(4)
+    ]
     games = 0
     while not stop.is_set():
         for hand in play_episode(agents, seed=rng_seed * 1_000_003 + games):

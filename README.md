@@ -12,6 +12,7 @@ An online, play-with-friends version of [Guandan](https://en.wikipedia.org/wiki/
 | `server/guandan_server/` | FastAPI + WebSocket server. It is the only referee: it deals, validates every move, and sends each player only their own hand |
 | `web/` | React + TypeScript (Vite) client. Display only; no rules logic |
 | `scripts/simulate.py` | Plays bot-only games to smoke-test the engine |
+| `scripts/evaluate.py` | Compares two bots as teams with duplicate games and reports the edge with a 95% CI |
 | `scripts/modal_train.py` | Runs DanZero training on Modal (GPU learner + CPU actors) |
 
 ## Run it
@@ -44,6 +45,10 @@ uv run pytest
 
 ```bash
 uv run python scripts/simulate.py --games 200
+```
+
+```bash
+uv run python scripts/evaluate.py --a hint --b random --seeds 2000
 ```
 
 ## Rules implemented

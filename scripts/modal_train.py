@@ -1,7 +1,7 @@
 """Train DanZero on Modal: one container, GPU learner + many CPU self-play actors.
 
-    uv run --with modal modal run --detach scripts/modal_train.py --hours 6
-    uv run --with modal modal volume get danzero-checkpoints danzero.pt danzero/danzero/checkpoints/
+    uv run --with 'modal[api-proxy-support]' modal run --detach scripts/modal_train.py --hours 6
+    uv run --with 'modal[api-proxy-support]' modal volume get danzero-checkpoints danzero.pt danzero/danzero/checkpoints/
 
 Checkpoints and logs go to the ``danzero-checkpoints`` volume. Every
 ``eval_every`` minutes the latest checkpoint is evaluated against GreedyBot and

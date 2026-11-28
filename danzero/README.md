@@ -59,11 +59,11 @@ uv run python -m danzero.evaluate --a danzero --b greedy --games 200
 Bigger runs on [Modal](https://modal.com), with a GPU learner and about 30 CPU actors:
 
 ```bash
-uv run --with modal modal run --detach scripts/modal_train.py --hours 6
+uv run --with 'modal[api-proxy-support]' modal run --detach scripts/modal_train.py --hours 6
 ```
 
 ```bash
-uv run --with modal modal volume get danzero-checkpoints danzero.pt danzero/danzero/checkpoints/
+uv run --with 'modal[api-proxy-support]' modal volume get danzero-checkpoints danzero.pt danzero/danzero/checkpoints/
 ```
 
 The game server picks up `danzero` as a bot automatically. It loads `danzero/checkpoints/danzero.pt`, or `$DANZERO_CHECKPOINT` if set.

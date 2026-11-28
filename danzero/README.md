@@ -64,6 +64,8 @@ We trained one run on Modal: an L4 GPU learner, 29 CPU actors, about 16k self-pl
 | 09:31 (145k steps, 149M samples) | 100% |
 | 10:32 | 100% |
 | 11:33 (262k steps, 268M samples) | 100% |
+| 12:03 | 99% |
+| 12:34 | 100% |
 
 GreedyBot stops telling checkpoints apart after about two hours, so we also played later snapshots against earlier ones (100 games, `--seed 3`):
 
@@ -73,8 +75,10 @@ GreedyBot stops telling checkpoints apart after about two hours, so we also play
 | 09:31 | 06:46 | 91% |
 | 10:32 | 09:31 | 66% |
 | 11:33 | 09:31 | 73% |
+| 12:34 | 11:33 | 62% |
+| final (13:03, 348k steps, 356M samples) | 11:33 | 56% |
 
-The bundled `checkpoints/danzero.pt` is the strongest snapshot so far, saved as weights only.
+The bundled `checkpoints/danzero.pt` is the 12:34 snapshot, saved as weights only. Gains were flattening by the end of the 6-hour run (62%, then 56%, against the 11:33 snapshot). The paper trained for 30 days.
 
 ## Usage
 

@@ -29,7 +29,9 @@ volume = modal.Volume.from_name("danzero-checkpoints", create_if_missing=True)
 app = modal.App("danzero", image=image)
 
 
-@app.function(gpu=["L4", "A10G"], cpu=CPUS, memory=32768, timeout=24 * 3600, volumes={"/ckpt": volume})
+@app.function(
+    gpu=["L4", "A10G"], cpu=CPUS, memory=32768, timeout=24 * 3600, volumes={"/ckpt": volume}
+)
 def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, resume: bool = True):
     import os
     import shutil
@@ -72,5 +74,9 @@ def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, re
 
 
 @app.local_entrypoint()
-def main(hours: float = 6.0, resume: bool = True, eval_every: float = 30):
-    print("exit code", train.remote(hours=hours, resume=resume, eval_every=eval_every))
+def main(hours: float = 6.0, resume: bool = True, eval_every: float = 30, wait: bool = False):
+    """Spawn the job and return (use with ``--detach``); ``--wait`` blocks until it ends."""
+    call = train.spawn(hours=hours, resume=resume, eval_every=eval_every)
+    print("spawned", call.object_id)
+    if wait:
+        print("exit code", call.get())

@@ -16,7 +16,7 @@ import pathlib
 import modal
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CPUS = 64
+CPUS = 32
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -29,7 +29,7 @@ volume = modal.Volume.from_name("danzero-checkpoints", create_if_missing=True)
 app = modal.App("danzero", image=image)
 
 
-@app.function(gpu="L4", cpu=CPUS, memory=65536, timeout=24 * 3600, volumes={"/ckpt": volume})
+@app.function(gpu=["L4", "A10G"], cpu=CPUS, memory=32768, timeout=24 * 3600, volumes={"/ckpt": volume})
 def train(hours: float = 6.0, actors: int = CPUS - 3, eval_every: float = 30, resume: bool = True):
     import os
     import shutil

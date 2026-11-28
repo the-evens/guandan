@@ -1,0 +1,29 @@
+[project]
+name = "guandan-workspace"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["guandan", "guandan-bots", "guandan-server"]
+
+[dependency-groups]
+dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.6", "httpx>=0.27"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["engine", "bots", "server"]
+
+[tool.uv.sources]
+guandan = { workspace = true }
+guandan-bots = { workspace = true }
+guandan-server = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["engine/tests", "bots/tests", "server/tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,17 @@
+[project]
+name = "guandan-server"
+version = "0.1.0"
+description = "Multiplayer Guandan server (FastAPI + WebSockets)"
+requires-python = ">=3.11"
+dependencies = ["guandan", "guandan-bots", "fastapi>=0.115", "uvicorn[standard]>=0.30"]
+
+[tool.uv.sources]
+guandan = { workspace = true }
+guandan-bots = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["guandan_server"]

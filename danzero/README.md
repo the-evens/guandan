@@ -51,6 +51,31 @@ Other choices of ours:
 - **Card order.** Our 54-card index orders suits S,H,C,D, where the code uses H,S,C,D. It's a fixed permutation, so it doesn't matter to the network.
 - **Wild-card ambiguity.** As in the paper, the action is just the card vector. When the same cards form two combos (only possible with wilds), both get the same Q and the first is played.
 
+## Results
+
+We trained one run on Modal: an L4 GPU learner, 29 CPU actors, about 16k self-play samples/s, with the default hyper-parameters at batch 4096. The container restarted once, about an hour in, and training began again from scratch. The times below are wall-clock UTC, and each row is 100 full games with seats swapped every other game.
+
+| Snapshot | vs GreedyBot |
+|---|---|
+| 06:15 (25 min) | 86% |
+| 06:46 (55 min) | 97% |
+| 07:31 (~30 min after restart) | 95% |
+| 08:31 | 98% |
+| 09:31 (145k steps, 149M samples) | 100% |
+| 10:32 | 100% |
+| 11:33 (262k steps, 268M samples) | 100% |
+
+GreedyBot stops telling checkpoints apart after about two hours, so we also played later snapshots against earlier ones (100 games, `--seed 3`):
+
+| Newer | Older | Newer wins |
+|---|---|---|
+| 06:46 | 06:15 | 69% |
+| 09:31 | 06:46 | 91% |
+| 10:32 | 09:31 | 66% |
+| 11:33 | 09:31 | 73% |
+
+The bundled `checkpoints/danzero.pt` is the strongest snapshot so far, saved as weights only.
+
 ## Usage
 
 Train locally (all cores but one become actors):

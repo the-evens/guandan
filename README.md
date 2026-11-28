@@ -7,10 +7,12 @@ An online, play-with-friends version of [Guandan](https://en.wikipedia.org/wiki/
 | Path | What it is |
 |---|---|
 | `engine/guandan/` | Pure-Python rules engine: cards, combo classification (with wilds), legal move generation, game state machine |
-| `bots/guandan_bots/` | `Agent` interface + `RandomBot`, and a headless game runner |
+| `bots/guandan_bots/` | `Agent` interface + `RandomBot`, `GreedyBot` (rule-based), and a headless game runner |
+| `danzero/` | [DanZero](https://arxiv.org/abs/2210.17087) reimplementation: Deep Monte-Carlo self-play agent, trainer and evaluator. See [danzero/README.md](danzero/README.md) |
 | `server/guandan_server/` | FastAPI + WebSocket server. It is the only referee: it deals, validates every move, and sends each player only their own hand |
 | `web/` | React + TypeScript (Vite) client. Display only; no rules logic |
 | `scripts/simulate.py` | Plays bot-only games to smoke-test the engine |
+| `scripts/modal_train.py` | Runs DanZero training on Modal (GPU learner + CPU actors) |
 
 ## Run it
 

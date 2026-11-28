@@ -12,6 +12,11 @@ from guandan import AmbiguousPlay, Combo, Game, IllegalAction, Phase
 from guandan.movegen import Move
 from guandan_bots import BOTS, Agent
 
+try:
+    import danzero  # noqa: F401  (registers the "danzero" bot when torch is installed)
+except ImportError:
+    pass
+
 ROOM_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 
 

@@ -1,0 +1,17 @@
+[project]
+name = "danzero"
+version = "0.1.0"
+description = "DanZero: Deep Monte-Carlo self-play agent for Guandan (arXiv:2210.17087)"
+requires-python = ">=3.11"
+dependencies = ["guandan", "guandan-bots", "numpy>=1.26", "torch>=2.2"]
+
+[tool.uv.sources]
+guandan = { workspace = true }
+guandan-bots = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["danzero"]

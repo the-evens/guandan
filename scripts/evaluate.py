@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
@@ -41,6 +42,19 @@ def paired(args: tuple[str, str, int, str]) -> float:
     return 0.5 * (team0_payoff(a, b, seed, mode) - team0_payoff(b, a, seed, mode))
 
 
+def progress(done: int, total: int, t0: float) -> None:
+    """Draw a one-line progress bar on stderr."""
+    width = 30
+    filled = width * done // total
+    elapsed = time.time() - t0
+    eta = elapsed / done * (total - done) if done else 0.0
+    bar = "█" * filled + "░" * (width - filled)
+    sys.stderr.write(f"\r{bar} {done}/{total} pairs  {elapsed:.0f}s elapsed, ~{eta:.0f}s left ")
+    if done == total:
+        sys.stderr.write("\n")
+    sys.stderr.flush()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--a", default="hint", choices=sorted(BOTS))
@@ -58,8 +72,13 @@ def main() -> None:
 
     t0 = time.time()
     jobs = [(args.a, args.b, s, args.mode) for s in range(args.seed, args.seed + args.seeds)]
+    d: list[float] = []
+    progress(0, len(jobs), t0)
     with ProcessPoolExecutor(args.workers) as ex:
-        d = list(ex.map(paired, jobs, chunksize=16))
+        for x in ex.map(paired, jobs, chunksize=16):
+            d.append(x)
+            if len(d) % 16 == 0 or len(d) == len(jobs):
+                progress(len(d), len(jobs), t0)
     dt = time.time() - t0
 
     n = len(d)

@@ -2,7 +2,7 @@ from guandan import Game, Phase
 from guandan.cards import SUITS
 from guandan.combos import Combo, ComboType
 from guandan.movegen import legal_moves
-from guandan_bots import ComboBot
+from guandan_bots import StevenBot
 from guandan_bots.runner import step
 
 _RANKS = {"J": 11, "Q": 12, "K": 13, "A": 14}
@@ -22,14 +22,14 @@ def cards(spec: str) -> list[int]:
     return out
 
 
-def play(hand: str, last: dict | None = None, bot: ComboBot | None = None):
+def play(hand: str, last: dict | None = None, bot: StevenBot | None = None):
     h = cards(hand)
     to_beat = None
     if last is not None:
         c = last["combo"]
         to_beat = Combo(ComboType(c["type"]), c["key"], c["size"])
     obs = {"hand": h, "level": LEVEL, "seat": 0, "last_play": last, "hand_number": 1}
-    return (bot or ComboBot()).act(obs, legal_moves(h, LEVEL, to_beat), last is not None)
+    return (bot or StevenBot()).act(obs, legal_moves(h, LEVEL, to_beat), last is not None)
 
 
 def single(key: int, seat: int = 1) -> dict:
@@ -72,7 +72,7 @@ def test_follow_never_splits_bombs():
 
 
 def test_bombs_on_second_stuck_turn():
-    bot = ComboBot()
+    bot = StevenBot()
     assert play("9S 9H 9C 9D 3S", single(13), bot) is None
     m = play("9S 9H 9C 9D 3S", single(13), bot)
     assert m.combo.type == "bomb"
@@ -87,7 +87,7 @@ def test_follow_prefers_fewest_stragglers():
 def test_full_games_terminate():
     for seed in range(5):
         game = Game(seed=seed)
-        agents = [ComboBot() for _ in range(4)]
+        agents = [StevenBot() for _ in range(4)]
         steps = 0
         while game.phase != Phase.GAME_OVER:
             step(game, agents)

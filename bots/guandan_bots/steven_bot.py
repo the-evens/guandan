@@ -1,4 +1,4 @@
-"""ComboBot: keeps bombs whole, leads long low combos, bombs only when stuck.
+"""StevenBot: keeps bombs whole, leads long low combos, bombs only when stuck.
 
 Rules:
 - Bombs: 4+ of a kind, natural straight flushes, all four jokers. Wild cards are set
@@ -108,8 +108,8 @@ def _strength(move: Move) -> tuple:
     return (1, *c.bomb_power()) if c.is_bomb else (0, c.key, 0)
 
 
-class ComboBot(Agent):
-    name = "Combo"
+class StevenBot(Agent):
+    name = "Steven"
 
     def __init__(self, seed: int | None = None):
         self.stuck_turns = 0  # consecutive turns where only a bomb beats an opponent
